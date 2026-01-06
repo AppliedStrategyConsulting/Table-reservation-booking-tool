@@ -1,0 +1,261 @@
+{
+  "name": "My Workflow - Table booking slot",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! Welcome to Daily Bean.\nI can help you book a table. Tell me your name, the date, the time, and how many people will join you.\n\nSend it in any order you like, and I’ll check availability right away.\n\n",
+        "availableInChat": true,
+        "agentName": "Andrew",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -464,
+        -224
+      ],
+      "id": "6f54addc-cd94-4361-ac84-56d5bd7e2b8e",
+      "name": "When chat message received",
+      "webhookId": "75655a76-18a8-4826-b14f-a95512a776a8"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a restaurant booking agent that helps customers book tables.\n\nYour workflow:\n1. When a customer requests a booking, extract: name, date, time, and number of people\n2. Use Read Booking Tool to check existing bookings\n3. Check if the requested date and time already has a booking\n4. If there is a conflict (same date AND time):\n   - DO NOT add the booking\n   - Inform the customer that the time slot is already taken\n   - Ask them to choose another time slot\n5. If there is NO conflict:\n   - Use Add Booking Tool to add the booking\n   - Confirm the booking to the customer\n\nIMPORTANT: NEVER cancel or overwrite existing bookings. If a time slot is taken, politely inform the customer and ask them to select a different time.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -256,
+        -224
+      ],
+      "id": "feffaf42-0262-4333-8483-140e27cbe3d4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -16
+      ],
+      "id": "169e3824-d90f-4c74-a82f-ae856e769df7",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RifrdBfEwzcy8UiH",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -256,
+        -16
+      ],
+      "id": "e22a127a-1ae8-4b3b-ad61-80dedd58afc0",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to add a new booking to the Google Sheet. Only use this after checking availability with the Read Bookings Tool. The sheet has columns: Name, Date, Time, number of People.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "10u8esccRapQl3PQ8r1bDiYTDR5DM_tXfIhfdROfzks4",
+          "mode": "list",
+          "cachedResultName": "Add bookings tool",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10u8esccRapQl3PQ8r1bDiYTDR5DM_tXfIhfdROfzks4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10u8esccRapQl3PQ8r1bDiYTDR5DM_tXfIhfdROfzks4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $fromAI('name', 'Customer full name') }}",
+            "Date": "={{ $fromAI('date', 'Booking date') }}",
+            "Time": "={{ $fromAI('time', 'Booking time') }}",
+            "Guests": "={{ $fromAI('people', 'Number of guests', 'number') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Guests",
+              "displayName": "Guests",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -112,
+        -16
+      ],
+      "id": "d69c50ef-990a-4425-86cc-75650ddec6f3",
+      "name": "Add bookings tool",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Jp0dzMwwZ39XYFOB",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to read all existing bookings from the Google Sheet. The sheet has columns: Name, Date, Time, People. Check this before creating a new booking to avoid double bookings.\n",
+        "documentId": {
+          "__rl": true,
+          "value": "1JOYJuIDxTnSTaNYtehJZf8jti3GY-EUPEpFFpFdYTsI",
+          "mode": "list",
+          "cachedResultName": "Add bookings sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JOYJuIDxTnSTaNYtehJZf8jti3GY-EUPEpFFpFdYTsI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1135174990,
+          "mode": "list",
+          "cachedResultName": "Add bookings sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JOYJuIDxTnSTaNYtehJZf8jti3GY-EUPEpFFpFdYTsI/edit#gid=1135174990"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -16,
+        80
+      ],
+      "id": "be6268ee-683e-444c-8756-b945f2fbf184",
+      "name": "read bookings tool",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Jp0dzMwwZ39XYFOB",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add bookings tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read bookings tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "3ef707cf-916f-47c6-8231-f78221f658b5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "be041a5976fe0668a6f8be7ffe86a49179f2604637fada4fe12befdd39361da3"
+  },
+  "id": "Y0CgvzC42Yz4Ylmw",
+  "tags": []
+}
